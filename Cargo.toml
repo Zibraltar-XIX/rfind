@@ -1,0 +1,9 @@
+[package]
+name = "rfind"
+version = "0.1.0"
+edition = "2024"
+description = "A little clone of grep in Rust"
+authors = ["Johann PAROLA <contact@johann-parola.fr>"]
+
+[dependencies]
+clap = { version = "4.6.9", features = ["derive"] }
