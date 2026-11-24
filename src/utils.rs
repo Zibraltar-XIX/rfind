@@ -1,5 +1,11 @@
 use std::{fs, process};
 use std::path::Path;
+use std::io::{self, IsTerminal};
+
+const RED: &str = "\x1b[1;31m";
+const MAGENTA: &str = "\x1b[35m";
+const GREEN: &str = "\x1b[32m";
+const RESET: &str = "\x1b[0m";
 
 pub fn read_file(file: &str) -> String {
     match fs::read_to_string(file) {
@@ -12,11 +18,19 @@ pub fn read_file(file: &str) -> String {
 }
 
 pub fn search_in_file(file: &str, content: &str, search: &str) {
+    let color = io::stdout().is_terminal();
     let mut number = 1;
 
-    for ligne in content.lines() {
-        if ligne.contains(search) {
-            println!("{}:{} {}",file, number, ligne)
+    for line in content.lines() {
+        if line.contains(search) {
+            if color{
+                let highlighted = line.replace(search, &format!("{RED}{search}{RESET}"));
+                println!("{MAGENTA}{file}{RESET}:{GREEN}{number}{RESET} {highlighted}");
+            }
+            else{
+                println!("{}:{} {}",file, number, line)
+            }
+
         }
         number += 1;
     }
