@@ -24,20 +24,20 @@ fn main() {
     let args = Args::parse();
 
     if let Some(file) = &args.file {
-        let contenu = utils::read_file(file);
-        utils::search_in_file(file, &contenu, &args.search);
+        let content = utils::read_file(file);
+        utils::search_in_file(file, &content, &args.search);
     }
 
-    else if let Some(dossier) = &args.file_in_directory {
-        utils::search_files(dossier, &args.search);
+    else if let Some(folder) = &args.file_in_directory {
+        utils::search_files(folder, &args.search);
     }
 
-    else if let Some(dossier) = &args.content_in_directory {
-        utils::search_in_folder(dossier, &args.search);
+    else if let Some(folder) = &args.content_in_directory {
+        utils::search_in_folder(folder, &args.search);
     }
 
     else {
-        eprintln!("Erreur : il faut donner -f <fichier> ou -d <dossier>");
+        eprintln!("Error : missing argument -f, -d or -D");
         process::exit(2);
     }
 }

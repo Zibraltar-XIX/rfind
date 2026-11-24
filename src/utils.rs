@@ -3,90 +3,90 @@ use std::path::Path;
 
 pub fn read_file(file: &str) -> String {
     match fs::read_to_string(file) {
-        Ok(texte) => texte,
-        Err(erreur) => {
-            eprintln!("Fail to read {} : {}", file, erreur);
+        Ok(text) => text,
+        Err(error) => {
+            eprintln!("Fail to read {} : {}", file, error);
             process::exit(2);
         }
     }
 }
 
-pub fn search_in_file(file: &str, contenu: &str, recherche: &str) {
-    let mut numero = 1;
+pub fn search_in_file(file: &str, content: &str, search: &str) {
+    let mut number = 1;
 
-    for ligne in contenu.lines() {
-        if ligne.contains(recherche) {
-            println!("{}:{} {}",file, numero, ligne)
+    for ligne in content.lines() {
+        if ligne.contains(search) {
+            println!("{}:{} {}",file, number, ligne)
         }
-        numero += 1;
+        number += 1;
     }
 }
 
-pub fn search_files (folder: &Path, recherche: &str){
-    let entrees = match fs::read_dir(folder) {
-        Ok(entrees) => entrees,
-        Err(erreur) => {
-            eprintln!("Fail to read {} : {}", folder.display(), erreur);
+pub fn search_files (folder: &Path, search: &str){
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) => {
+            eprintln!("Fail to read {} : {}", folder.display(), error);
             return;
         }
     };
 
-    for entree in entrees {
-        let entree = match entree {
-            Ok(entree) => entree,
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
             Err(_) => continue,
         };
 
-        let chemin = entree.path();
-        let nom = entree.file_name();
+        let path = entry.path();
+        let name = entry.file_name();
 
-        if nom.to_string_lossy().contains(recherche) {
-            println!("{}", chemin.display());
+        if name.to_string_lossy().contains(search) {
+            println!("{}", path.display());
         }
 
-        let est_un_dossier = match entree.file_type() {
-            Ok(type_fichier) => type_fichier.is_dir(),
+        let is_a_folder = match entry.file_type() {
+            Ok(file_type) => file_type.is_dir(),
             Err(_) => false,
         };
 
-        if est_un_dossier {
-            search_files(&chemin, recherche);
+        if is_a_folder {
+            search_files(&path, search);
         }
     }
 }
 
-pub fn search_in_folder(folder: &Path, recherche: &str) {
-    let entrees = match fs::read_dir(folder) {
-        Ok(entrees) => entrees,
-        Err(erreur) => {
-            eprintln!("Fail to read {} : {}", folder.display(), erreur);
+pub fn search_in_folder(folder: &Path, search: &str) {
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) => {
+            eprintln!("Fail to read {} : {}", folder.display(), error);
             return;
         }
     };
 
-    for entree in entrees {
-        let entree = match entree {
-            Ok(entree) => entree,
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
             Err(_) => continue,
         };
 
-        let chemin = entree.path();
+        let path = entry.path();
 
-        let est_un_dossier = match entree.file_type() {
-            Ok(type_fichier) => type_fichier.is_dir(),
+        let is_a_folder = match entry.file_type() {
+            Ok(file_type) => file_type.is_dir(),
             Err(_) => false,
         };
 
-        if est_un_dossier {
-            search_in_folder(&chemin, recherche);
+        if is_a_folder {
+            search_in_folder(&path, search);
         } else {
-            let contenu = match fs::read_to_string(&chemin) {
-                Ok(texte) => texte,
+            let content = match fs::read_to_string(&path) {
+                Ok(text) => text,
                 Err(_) => continue,
             };
 
-            let nom_affiche = chemin.display().to_string();
-            search_in_file(&nom_affiche, &contenu, recherche);
+            let print_name = path.display().to_string();
+            search_in_file(&print_name, &content, search);
         }
     }
 }
