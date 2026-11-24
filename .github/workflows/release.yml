@@ -8,7 +8,7 @@ permissions:
   contents: write
 
 env:
-  BIN_NAME: rgrep
+  BIN_NAME: rfind
 
 jobs:
   check-version:
