@@ -7,3 +7,6 @@ authors = ["Johann PAROLA <contact@johann-parola.fr>"]
 
 [dependencies]
 clap = { version = "4.6.9", features = ["derive"] }
+
+[profile.release]
+strip = true
