@@ -1,43 +1,56 @@
 pub mod utils;
 
-use std::path::PathBuf;
 use clap::Parser;
-use std::process;
+use clap::builder::NonEmptyStringValueParser;
+use std::io::{self, IsTerminal};
+use std::path::PathBuf;
+use std::process::exit;
+use std::error::Error;
 
 #[derive(Parser)]
-#[command(version, about)]
+#[command(version, about, arg_required_else_help = true, author)]
+#[command(group(clap::ArgGroup::new("mode").required(true).multiple(false)))]
 struct Args {
-    #[arg(short = 's', long)]
+    /// The text you want to search
+    #[arg(short = 's', long, value_name = "TEXT", value_parser = NonEmptyStringValueParser::new())]
     search: String,
 
-    #[arg(short = 'f', long)]
-    file: Option<String>,
+    /// Search the text inside a specific file
+    #[arg(short = 'f', long, value_name = "FILE", group = "mode")]
+    file: Option<PathBuf>,
 
-    #[arg(short = 'd', long)]
+    /// Search a file with the text in is name in a specific folder
+    #[arg(short = 'd', long, value_name = "FOLDER", group = "mode")]
     file_in_directory: Option<PathBuf>,
 
-    #[arg(short = 'D', long)]
+    /// Search the text inside all file in a specific folder
+    #[arg(short = 'D', long, value_name = "FOLDER", group = "mode")]
     content_in_directory: Option<PathBuf>,
 }
 
 fn main() {
+    match run() {
+        Ok(true) => exit(0),
+        Ok(false) => exit(1),
+        Err(error) => {
+            eprintln!("Error: {error}");
+            exit(2);
+        }
+    }
+}
+
+fn run() -> Result<bool, Box<dyn Error>> {
+    let color = io::stdout().is_terminal();
     let args = Args::parse();
 
     if let Some(file) = &args.file {
-        let content = utils::read_file(file);
-        utils::search_in_file(file, &content, &args.search);
-    }
-
-    else if let Some(folder) = &args.file_in_directory {
-        utils::search_files(folder, &args.search);
-    }
-
-    else if let Some(folder) = &args.content_in_directory {
-        utils::search_in_folder(folder, &args.search);
-    }
-
-    else {
-        eprintln!("Error : missing argument -f, -d or -D");
-        process::exit(2);
+        let content = utils::read_file(file)?;
+        Ok(utils::search_in_file(color, file, &content, &args.search)?)
+    } else if let Some(folder) = &args.file_in_directory {
+        Ok(utils::search_files(folder, &args.search)?)
+    } else if let Some(folder) = &args.content_in_directory {
+        Ok(utils::search_in_folder(color, folder, &args.search)?)
+    } else {
+        unreachable!()
     }
 }

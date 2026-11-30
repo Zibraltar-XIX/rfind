@@ -1,50 +1,49 @@
-use std::{fs, process};
-use std::path::Path;
-use std::io::{self, IsTerminal};
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::fs;
 
 const RED: &str = "\x1b[1;31m";
 const MAGENTA: &str = "\x1b[35m";
 const GREEN: &str = "\x1b[32m";
 const RESET: &str = "\x1b[0m";
 
-pub fn read_file(file: &str) -> String {
+pub fn read_file(file: &PathBuf) -> Result<String, String> {
     match fs::read_to_string(file) {
-        Ok(text) => text,
-        Err(error) => {
-            eprintln!("Fail to read {} : {}", file, error);
-            process::exit(2);
-        }
+        Ok(text) => Ok(text),
+        Err(error) => Err(format!("cannot read {}: {}", file.display(), error)),
     }
 }
 
-pub fn search_in_file(file: &str, content: &str, search: &str) {
-    let color = io::stdout().is_terminal();
-    let mut number = 1;
+pub fn search_in_file(color: bool, file: &Path, content: &str, search: &str) -> Result<bool, io::Error> {
+    let mut found = false;
 
-    for line in content.lines() {
+    for (index, line) in content.lines().enumerate() {
         if line.contains(search) {
-            if color{
+            found = true;
+            if color {
                 let highlighted = line.replace(search, &format!("{RED}{search}{RESET}"));
-                println!("{MAGENTA}{file}{RESET}:{GREEN}{number}{RESET} {highlighted}");
-            }
-            else{
-                println!("{}:{} {}",file, number, line)
+                writeln!(io::stdout(), "{MAGENTA}{}{RESET}:{GREEN}{}{RESET} {highlighted}", file.display(), index + 1)?;
             }
 
+            else {
+                writeln!(io::stdout(), "{}:{} {}", file.display(), index + 1, line)?;
+            }
         }
-        number += 1;
     }
+
+    Ok(found)
 }
 
-pub fn search_files (folder: &Path, search: &str){
+pub fn search_files(folder: &Path, search: &str) -> Result<bool, io::Error> {
     let entries = match fs::read_dir(folder) {
         Ok(entries) => entries,
         Err(error) => {
-            eprintln!("Fail to read {} : {}", folder.display(), error);
-            return;
+            writeln!(io::stderr(), "Fail to read {} : {}", folder.display(), error)?;
+            return Ok(false);
         }
     };
 
+    let mut found = false;
     for entry in entries {
         let entry = match entry {
             Ok(entry) => entry,
@@ -55,7 +54,8 @@ pub fn search_files (folder: &Path, search: &str){
         let name = entry.file_name();
 
         if name.to_string_lossy().contains(search) {
-            println!("{}", path.display());
+            writeln!(io::stdout(),"{}", path.display())?;
+            found = true;
         }
 
         let is_a_folder = match entry.file_type() {
@@ -64,19 +64,25 @@ pub fn search_files (folder: &Path, search: &str){
         };
 
         if is_a_folder {
-            search_files(&path, search);
+            if search_files(&path, search)? {
+                found = true;
+            }
         }
     }
+
+    Ok(found)
 }
 
-pub fn search_in_folder(folder: &Path, search: &str) {
+pub fn search_in_folder(color: bool, folder: &Path, search: &str) -> Result<bool, io::Error> {
     let entries = match fs::read_dir(folder) {
         Ok(entries) => entries,
         Err(error) => {
-            eprintln!("Fail to read {} : {}", folder.display(), error);
-            return;
+            writeln!(io::stderr(), "Fail to read {} : {}", folder.display(), error)?;
+            return Ok(false);
         }
     };
+
+    let mut found = false;
 
     for entry in entries {
         let entry = match entry {
@@ -92,15 +98,22 @@ pub fn search_in_folder(folder: &Path, search: &str) {
         };
 
         if is_a_folder {
-            search_in_folder(&path, search);
-        } else {
+            if search_in_folder(color, &path, search)? {
+                found = true;
+            }
+        }
+
+        else {
             let content = match fs::read_to_string(&path) {
                 Ok(text) => text,
                 Err(_) => continue,
             };
 
-            let print_name = path.display().to_string();
-            search_in_file(&print_name, &content, search);
+            if search_in_file(color, &path, &content, search)? {
+                found = true;
+            }
         }
     }
+
+    Ok(found)
 }
